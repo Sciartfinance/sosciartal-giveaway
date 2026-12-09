@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SoSciartal Giveaway Console</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="assets/giveaway.css">
+<link rel="stylesheet" href="giveaway.css">
 <style>
 .stage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;align-items:start;margin-top:28px}
 @media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
@@ -41,7 +41,7 @@
 </head>
 <body>
 <header class="hero"><div class="wrap">
-<div class="top"><img src="assets/logo-white.png" alt="Sciart Finance"><div class="who-chip" id="who" hidden><span>Signed in as <b id="whoName"></b></span><a class="link" href="play.html">Staff page</a><button class="link" id="signOut">Sign out</button></div></div>
+<div class="top"><img src="logo-white.png" alt="Sciart Finance"><div class="who-chip" id="who" hidden><span>Signed in as <b id="whoName"></b></span><a class="link" href="play.html">Staff page</a><button class="link" id="signOut">Sign out</button></div></div>
 <h1>SoSciartal Giveaway</h1>
 <p>EXCO console. Write a challenge, set the prize and release it to every staff member at once.</p>
 </div></header>
@@ -143,9 +143,9 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 <div class="sweep" id="sweep"></div>
 <canvas id="fx"></canvas>
 
-<script src="assets/msal-browser-3.30.0.min.js"></script>
+<script src="msal-browser-3.30.0.min.js"></script>
 <script src="config.js"></script>
-<script src="assets/app.js"></script>
+<script src="app.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
