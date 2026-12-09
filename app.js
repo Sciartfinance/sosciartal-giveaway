@@ -18,7 +18,19 @@
     return account;
   }
 
-  function signIn() { return pca.loginRedirect({ scopes: SCOPES, redirectStartPage: location.href, prompt: "select_account" }); }
+  function clearStuck() {
+    [sessionStorage, localStorage].forEach(st => { try { Object.keys(st).filter(k => k.indexOf("msal.") === 0 && /interaction|request\.params|request\.state|request\.origin|nonce|urlHash/i.test(k)).forEach(k => st.removeItem(k)); } catch (e) {} });
+  }
+  async function signIn() {
+    const go = () => pca.loginRedirect({ scopes: SCOPES, redirectStartPage: location.href, prompt: "select_account" });
+    try { await go(); }
+    catch (e) {
+      if (String(e && (e.errorCode || e.message)).indexOf("interaction_in_progress") >= 0) { clearStuck(); try { await go(); return; } catch (e2) { e = e2; } }
+      const box = document.getElementById("gateMsg"); const msg = "Sign-in could not start: " + (e && (e.errorMessage || e.message) || e);
+      if (box) box.textContent = msg; else alert(msg);
+      console.error(e);
+    }
+  }
   function signOut() { return pca.logoutRedirect({ account, postLogoutRedirectUri: location.origin + location.pathname }); }
 
   async function token() {
