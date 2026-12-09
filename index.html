@@ -229,13 +229,14 @@ async function refresh(full) {
     const busyDrop = current && (current.status === "open" || current.status === "reviewing");
     if (current && (busyDrop || full || !$("liveBody").dataset.done)) {
       const r = await GA.api("/api/drops/" + current.id + "/responses"); skew = r.now - Date.now();
-      current = r.drop; renderLive(r.drop, r.responses);
+      current = r.drop; renderLive(r.drop, r.responses, r);
       $("liveBody").dataset.done = busyDrop ? "" : "1";
     }
   } catch (e) { console.warn(e); }
 }
 
-function renderLive(d, list) {
+function renderLive(d, list, meta) {
+  meta = meta || {};
   const now = Date.now() + skew, open = d.status === "open";
   const left = d.openEnded ? 1 : Math.max(0, d.closesAt - now), total = d.openEnded ? 1 : d.closesAt - d.createdAt;
   const stateText = { open: d.openEnded ? "Open until someone wins" : "Open · closes at " + hm(d.closesAt), reviewing: "Closed to entries · " + (d.type === "t" ? "photos" : "answers") + " awaiting review", won: "Won", closed: "Closed with no winner" }[d.status];
@@ -247,21 +248,24 @@ function renderLive(d, list) {
     <div class="meta"><span class="tag ${deliv(d.mailStatus)}">Email: ${esc(d.mailStatus || "pending")}</span><span class="tag ${deliv(d.teamsStatus)}">Teams: ${esc(d.teamsStatus || "pending")}</span></div>
     ${open && !d.openEnded ? `<div class="bar"><i style="width:${(left / total * 100).toFixed(1)}%"></i></div>` : ""}
     <div class="acts"><span class="hint" style="margin:0">${esc(stateText)}${d.winnerName ? ": <b>" + esc(d.winnerName) + "</b>" : ""} · ${list.length} response${list.length === 1 ? "" : "s"}</span>
-    ${open && me.role === "exco" ? `<button class="btn ghost" id="closeNow">${d.type === "l" ? "Close and draw now" : "Close now"}</button>` : ""}</div>
+    ${open && me.role === "exco" && !meta.youResponded ? `<button class="btn ghost" id="closeNow">${d.type === "l" ? "Close and draw now" : "Close now"}</button>` : ""}</div>
     ${d.drawDetail ? `<p class="hint" style="margin:0">${esc(d.drawDetail)}</p>` : ""}
   </div></div>`;
+  if (meta.masked) html += `<div class="notice" style="margin-top:4px">${esc(d.releasedBy)} released this drop, so you can take part. Answers stay hidden from you until you’ve sent yours. <a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;margin-left:8px;min-height:40px" href="play.html?d=${encodeURIComponent(d.id)}">Take part</a></div>`;
   if (!list.length) html += `<div class="empty" style="min-height:140px"><p>${open ? "Waiting for the first response…" : "No responses."}</p></div>`;
   const firstPending = list.find(r => r.review === "pending");
   html += `<ul class="feed">` + list.slice().reverse().map(r => {
     let label = "Entry claimed", cls = "";
-    if (d.type === "q" && !d.reviewed) { label = r.correct ? "Correct" : "Wrong: “" + r.answer + "”"; cls = r.correct ? "ok" : "bad"; }
-    if (d.type === "q" && d.reviewed) { label = "“" + r.answer + "” · " + ({ pending: "to check", approved: "approved", rejected: "rejected" }[r.review] || ""); cls = { pending: "pend", approved: "ok", rejected: "bad" }[r.review] || ""; }
+    if (d.type === "q" && !d.reviewed && meta.masked) { label = "Answer hidden"; cls = ""; }
+    else if (d.type === "q" && !d.reviewed) { label = r.correct ? "Correct" : "Wrong: “" + r.answer + "”"; cls = r.correct ? "ok" : "bad"; }
+    if (d.type === "q" && d.reviewed && meta.masked) { label = "Answer hidden"; cls = ""; }
+    else if (d.type === "q" && d.reviewed) { label = "“" + r.answer + "” · " + ({ pending: "to check", approved: "approved", rejected: "rejected" }[r.review] || ""); cls = { pending: "pend", approved: "ok", rejected: "bad" }[r.review] || ""; }
     if (d.type === "t") { label = { pending: "Photo awaiting review", approved: "Approved", rejected: "Rejected" + (r.reviewReason ? ": " + r.reviewReason : "") }[r.review] || "Photo"; cls = { pending: "pend", approved: "ok", rejected: "bad" }[r.review] || ""; }
     if (r.winner) cls += " win";
     const isNew = !seen.has(r.id); seen.add(r.id);
-    const canReview = d.reviewed && firstPending && firstPending.id === r.id && d.status !== "won";
+    const canReview = d.reviewed && !meta.masked && !meta.youResponded && firstPending && firstPending.id === r.id && d.status !== "won";
     return `<li class="${cls}${isNew ? " new" : ""}"><span class="av">${esc(ini(r.name))}</span><span class="nm">${esc(r.name)}${r.winner ? "<small>Winner</small>" : ""}
-      ${d.type === "t" && r.hasPhoto ? `<img class="thumb" data-rid="${r.id}" alt="Photo from ${esc(r.name)}">` : ""}
+      ${d.type === "t" && r.hasPhoto && !meta.masked ? `<img class="thumb" data-rid="${r.id}" alt="Photo from ${esc(r.name)}">` : ""}
       ${canReview ? `<span class="rev"><button class="yes" data-ok="${r.id}">Approve</button><button class="no" data-no="${r.id}">Reject</button></span>` : ""}</span>
       <span class="tm"><em>${esc(label)}</em>${stamp(r.receivedAt)}</span></li>`;
   }).join("") + `</ul>`;
@@ -273,7 +277,7 @@ function renderLive(d, list) {
     let reason = "";
     if (!ok) { reason = window.prompt ? (prompt("Reason for rejecting (optional)", d.type === "t" ? "Shows a screen or document" : "Not a valid answer") || "") : ""; }
     b.disabled = true;
-    try { const r = await GA.api("/api/drops/" + d.id + "/review", { method: "POST", body: { responseId: +rid, decision: ok ? "approve" : "reject", reason } }); current = r.drop; renderLive(r.drop, r.responses); }
+    try { const r = await GA.api("/api/drops/" + d.id + "/review", { method: "POST", body: { responseId: +rid, decision: ok ? "approve" : "reject", reason } }); current = r.drop; renderLive(r.drop, r.responses, r); }
     catch (e) { alertBox(e.message); b.disabled = false; }
   });
   if (d.status === "won" && !shownWin.has(d.id)) { shownWin.add(d.id); showWinner(d); }

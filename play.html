@@ -41,6 +41,25 @@
 .waiting{padding:44px 26px;text-align:center}
 .waiting h2{margin:0 0 6px}
 .err{margin-top:12px}
+.lf{background:#fff;border-radius:16px;margin-top:16px;padding:18px 18px 14px;box-shadow:0 16px 40px -34px rgba(2,45,51,.6)}
+.lfh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.lfh h3{margin:0;font-size:18px}
+.lfh span{font-size:13px;color:var(--slate)}
+.lfl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:420px;overflow-y:auto}
+.lfl li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--ground);border-radius:10px;padding:8px 10px}
+.lfl li.new{animation:pin .45s ease-out both}
+@keyframes pin{from{transform:translateY(-10px) scale(.97);opacity:0;background:var(--honey)}}
+.lfl .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:#fff;border:1.5px solid var(--line)}
+.lfl .nm{font-size:14px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.lfl .nm small{display:block;font-weight:400;font-size:13px;color:var(--slate)}
+.lfl .an{font-weight:400;color:var(--teal)}
+.lfl .hid{display:inline-block;filter:blur(4px);user-select:none;color:var(--slate)}
+.lfl .st{font-size:12px;font-weight:600;white-space:nowrap;text-align:right}
+.st.ok{color:var(--okc)}.st.no{color:var(--red)}.st.wait{color:#8A6A00}.st.plain{color:var(--slate)}
+.lfl li.you{box-shadow:inset 0 0 0 2px var(--cyan)}
+.lfl li.win{background:var(--teal);color:#fff}.lfl li.win small,.lfl li.win .an,.lfl li.win .st{color:#BFF5EA}
+.lfl li.win .av{background:var(--green);border-color:var(--green)}
+.lock{font-size:13px;color:var(--slate);margin:0 0 10px;background:var(--honey);border-radius:8px;padding:8px 10px}
 </style>
 </head>
 <body>
@@ -52,6 +71,7 @@
 <main class="stagep">
 <div class="card" id="card"><div class="waiting"><h2>Loading…</h2><p class="small">Checking for a giveaway.</p></div></div>
 <div class="notice err" id="msg" hidden></div>
+<section class="lf" id="lf" hidden aria-live="polite"><div class="lfh"><h3>Live responses</h3><span id="lfc"></span></div><p class="lock" id="lock" hidden>Answers unlock as soon as you’ve sent yours.</p><ul class="lfl" id="lfl"></ul></section>
 <p class="small" style="text-align:center;margin-top:18px" id="foot">Only the time our server receives your response counts. One response each.</p>
 </main>
 <footer class="wrap" style="text-align:center">SoSciartal Giveaway · internal use only</footer>
@@ -89,17 +109,37 @@ async function load() {
   try {
     const d = await GA.api(dropId ? "/api/drops/" + dropId : "/api/drops/current");
     skew = d.now - Date.now(); me = d.me; $("whoName").textContent = me.name; state = d; render();
+    if (d.drop) loadFeed(d.drop); else $("lf").hidden = true;
   } catch (e) { showMsg(e.message); }
+}
+const seenFeed = new Set();
+async function loadFeed(d) {
+  try {
+    const f = await GA.api("/api/drops/" + d.id + "/feed");
+    $("lf").hidden = !f.items.length && d.status !== "open";
+    $("lock").hidden = f.unlocked || !f.items.length;
+    $("lfc").textContent = f.items.length + (f.items.length === 1 ? " response" : " responses");
+    const lab = { correct: ["Correct", "ok"], wrong: ["Wrong", "no"], entry: ["Entry claimed", "plain"], "photo:pending": ["Photo being checked", "wait"], "photo:approved": ["Photo approved", "ok"], "photo:rejected": ["Photo not accepted", "no"], "check:pending": ["Being checked", "wait"], "check:approved": ["Approved", "ok"], "check:rejected": ["Not accepted", "no"] };
+    $("lfl").innerHTML = f.items.length ? f.items.map(r => {
+      const key = r.name + r.receivedAt, isNew = !seenFeed.has(key); seenFeed.add(key);
+      const [txt, cls] = r.winner ? ["Winner", "ok"] : (lab[r.status] || ["Photo sent", "plain"]);
+      const ans = d.type === "q" ? (r.answer != null ? `<span class="an">“${esc(r.answer)}”</span>` : `<span class="hid">answer hidden</span>`) : "";
+      return `<li class="${isNew ? "new " : ""}${r.you ? "you " : ""}${r.winner ? "win" : ""}"><span class="av">${esc(GA.ini(r.name))}</span>
+        <span class="nm">${esc(r.name)}${r.you ? " (you)" : ""}<small>${ans ? ans + " · " : ""}${stamp(r.receivedAt)}</small></span>
+        <span class="st ${cls}">${d.type === "q" && !f.unlocked && !r.winner ? "" : txt}</span></li>`;
+    }).join("") : `<li style="display:block;text-align:center;color:var(--slate)">No responses yet. Be the first!</li>`;
+  } catch (e) { /* feed is optional */ }
 }
 function showMsg(t) { $("msg").hidden = !t; $("msg").textContent = t || ""; }
 
 function render() {
   const d = state.drop, mine = state.mine;
   if (!d) return set("none", `<div class="waiting"><h2>No giveaway right now</h2><p class="small">Keep an eye on your email and Teams. The next drop could land at any moment.</p></div>`);
-  const staffOnly = me.role === "staff";
+  const watcher = me.role === "admin" || d.youReleased || d.youCheck;
+  const why = d.youReleased ? "You released this drop, so you can watch it but not take part." : d.youCheck ? "You’ve been named to check this drop, so you can’t take part." : "Drop administrators check responses, so they can’t take part.";
   if (d.status !== "open") return result(d, mine);
   if (mine) return submitted(d, mine);
-  if (!staffOnly) return set("exco-" + d.id, head(d) + `<div class="cbody"><p class="cfrom">From ${esc(d.releasedBy)}</p><p class="cq">${esc(d.prompt)}</p><span class="cpz">Up for grabs: <b>${esc(d.prize)}</b></span><p class="notice">You are signed in as EXCO or the drop administrator, so you can see this drop but cannot take part. <a href="index.html">Open the console</a></p></div>`, true);
+  if (watcher) return set("watch-" + d.id, head(d) + `<div class="cbody"><p class="cfrom">From ${esc(d.releasedBy)}</p><p class="cq">${esc(d.prompt)}</p><span class="cpz">Up for grabs: <b>${esc(d.prize)}</b></span><p class="notice">${why} <a href="index.html">Open the console</a></p></div>`, true);
   openCard(d);
 }
 
@@ -117,6 +157,7 @@ function head(d) {
 
 function startRing(d) {
   clearInterval(timer);
+  if (d.openEnded) { const s = $("secs"); if (s) s.textContent = "Open"; return; }
   const tick = () => {
     const arc = $("arc"), secs = $("secs"); if (!arc) return clearInterval(timer);
     const left = Math.max(0, d.closesAt - (Date.now() + skew)), total = d.closesAt - d.createdAt;
@@ -134,7 +175,7 @@ function openCard(d) {
   if (d.type === "q") ans = `<input class="field" id="aIn" maxlength="200" placeholder="Type your answer" autocomplete="off" aria-label="Your answer"><button class="btn big" id="send">Submit answer</button>`;
   if (d.type === "t") ans = `<label class="upl" id="upl"><span>Tap to take or choose a photo<br><span class="small">${esc(d.proof || "No screens or documents")}</span></span><input type="file" accept="image/*" id="file" aria-label="Choose a photo"></label><button class="btn big" id="send" disabled>Submit photo</button>`;
   if (d.type === "l") ans = `<button class="btn big claim" id="send">Claim my entry</button>`;
-  $("card").innerHTML = head(d) + `<div class="cbody"><p class="cfrom">From ${esc(d.releasedBy)} · closes at ${hm(d.closesAt)}</p><p class="cq">${esc(d.prompt)}</p>
+  $("card").innerHTML = head(d) + `<div class="cbody"><p class="cfrom">From ${esc(d.releasedBy)} · ${d.openEnded ? "open until someone wins" : "closes at " + hm(d.closesAt)}</p><p class="cq">${esc(d.prompt)}</p>
     <span class="cpz">Up for grabs: <b>${esc(d.prize)}</b></span>${ans}<p class="small" id="cnt">${d.responses} colleague${d.responses === 1 ? " has" : "s have"} responded so far</p></div>`;
   startRing(d);
   if (d.type === "q") { $("aIn").focus(); $("aIn").addEventListener("keydown", e => { if (e.key === "Enter") send(d); }); }
@@ -152,7 +193,7 @@ async function send(d) {
   if (d.type === "q") { const v = $("aIn").value.trim(); if (!v) { $("aIn").classList.add("err"); $("aIn").focus(); return; } body.answer = v; }
   if (d.type === "t") { if (!photo) return; body.photo = photo; }
   sending = true; $("send").disabled = true; $("send").textContent = "Sending…"; showMsg("");
-  try { state = await GA.api("/api/drops/" + d.id + "/respond", { method: "POST", body }); view = ""; render(); }
+  try { state = await GA.api("/api/drops/" + d.id + "/respond", { method: "POST", body }); view = ""; render(); loadFeed(state.drop); }
   catch (e) { showMsg(e.message); $("send").disabled = false; $("send").textContent = "Try again"; if (e.status === 409) { view = ""; await load(); } }
   sending = false;
 }
@@ -182,12 +223,12 @@ function result(d, mine) {
   if (won) {
     html = `<div class="cbody center res" style="padding:40px 22px">${GA.CROWN}<p class="small">${esc(d.typeName)} winner</p><h2>You won!</h2><span class="pz">${esc(d.prize)}</span><p class="small" style="margin-top:10px">PMD will be in touch about collecting your prize.</p></div>`;
   } else if (d.status === "reviewing") {
-    html = `<div class="cbody center res" style="padding:40px 22px"><h2>Entries closed</h2><p class="small">Photos are being checked in the order they arrived.${mine ? " Yours was number " + mine.position + "." : ""}</p><div class="dots"><span></span><span></span><span></span></div></div>`;
+    html = `<div class="cbody center res" style="padding:40px 22px"><h2>Entries closed</h2><p class="small">${d.type === "t" ? "Photos" : "Answers"} are being checked in the order they arrived.${mine ? " Yours was number " + mine.position + "." : ""}</p><div class="dots"><span></span><span></span><span></span></div></div>`;
   } else if (d.status === "won") {
-    const lost = mine && d.type === "q" && mine.correct === false;
+    const lost = mine && (mine.correct === false || mine.review === "rejected");
     html = `<div class="cbody center res" style="padding:40px 22px"><h2>${mine ? (lost ? "Not quite" : "So close") : "This one’s been won"}</h2>
       ${lost && d.answer ? `<p class="small">The answer was “${esc(d.answer)}”.</p>` : ""}
-      <p class="small"><b style="color:var(--teal)">${esc(d.winnerName)}</b> won ${esc(d.prize)}.</p><p class="small">The next drop could be yours.</p></div>`;
+      <p class="small"><b style="color:var(--teal)">${esc(d.winnerName)}</b> ${mine && !lost ? "got there first and won" : "won"} ${esc(d.prize)}.</p><p class="small">The next drop could be yours.</p></div>`;
   } else {
     html = `<div class="cbody center res" style="padding:40px 22px"><h2>Drop closed</h2><p class="small">No winner this time.${d.answer ? " The answer was “" + esc(d.answer) + "”." : ""}</p><p class="small">Watch out for the next one.</p></div>`;
   }
