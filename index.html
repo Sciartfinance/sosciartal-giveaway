@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoSciartal Giveaway Console</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/giveaway.css">
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;align-items:start;margin-top:28px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.console{background:var(--teal);border-color:var(--teal);color:#EAFFFE;position:sticky;top:16px}
+@media(max-width:900px){.console{position:relative;top:0}}
+.console h2{color:#fff}.console .hint{color:#A9D8DC}
+.blk{padding:16px 0;border-top:1px solid #1C5660}
+.lbl{display:block;font-size:14px;font-weight:600;margin:0 0 8px;color:#fff}
+.lbl span{font-weight:400;color:#A9D8DC}
+.tip{font-size:13px;color:#A9D8DC;margin:10px 0 6px}
+.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.type{background:var(--teal3);border:2px solid transparent;border-radius:10px;padding:12px 10px;color:#EAFFFE;text-align:left;min-height:96px;position:relative;transition:border-color .2s,background .2s,transform .2s}
+.type:hover{transform:translateY(-2px);border-color:#2B6B75}
+.type b{display:block;font-size:15px;font-weight:600;color:#fff;margin-top:6px}
+.type span{font-size:13px;color:#A9D8DC}
+.type svg{width:24px;height:24px;display:block}
+.type.on{border-color:var(--cyan);background:#0E5A64}
+.type.on::after{content:"";position:absolute;top:10px;right:10px;width:16px;height:16px;border-radius:50%;background:var(--cyan) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23022D33' stroke-width='2'/%3E%3C/svg%3E")}
+.type:focus-visible,.chip:focus-visible,.go:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.console .field{border-color:transparent}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{background:transparent;border:1.5px solid #2B6B75;color:#EAFFFE;border-radius:99px;padding:6px 12px;font-size:13px;min-height:34px}
+.chip:hover{border-color:var(--green);color:#fff}
+.byline{font-size:15px;color:#EAFFFE}.byline b{color:#fff}
+.gobox{display:flex;align-items:center;gap:18px}
+.go{width:128px;height:128px;flex:none;border-radius:50%;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;font-weight:700;font-size:19px;color:var(--teal);background:radial-gradient(circle at 35% 30%,#7FF5FF,var(--cyan) 45%,#0A8E99);box-shadow:0 0 0 0 rgba(23,205,219,.6),inset 0 -8px 0 rgba(2,45,51,.25);animation:pulse 2s infinite;transition:transform .15s}
+.go:active{transform:scale(.94)}
+.go:disabled{animation:none;filter:grayscale(.6) brightness(.75);cursor:default}
+@keyframes pulse{70%{box-shadow:0 0 0 22px rgba(23,205,219,0),inset 0 -8px 0 rgba(2,45,51,.25)}100%{box-shadow:0 0 0 0 rgba(23,205,219,0),inset 0 -8px 0 rgba(2,45,51,.25)}}
+.status{font-size:14px;color:#CFE9EB;margin:0}.status b{color:#fff}.status.bad{color:#FFB4A6}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<div class="top"><img src="assets/logo-white.png" alt="Sciart Finance"><div class="who-chip" id="who" hidden><span>Signed in as <b id="whoName"></b></span><a class="link" href="play.html">Staff page</a><button class="link" id="signOut">Sign out</button></div></div>
+<h1>SoSciartal Giveaway</h1>
+<p>EXCO console. Write a challenge, set the prize and release it to every staff member at once.</p>
+</div></header>
+
+<div class="wrap gate" id="gate" hidden><div class="panel"><h2>Sign in to continue</h2><p id="gateMsg">Use your Sciart Microsoft account.</p><button class="btn dark" id="signIn">Sign in with Microsoft</button></div></div>
+<div class="wrap gate" id="denied" hidden><div class="panel"><h2>This console is for EXCO</h2><p>You can still take part in every giveaway from the staff page.</p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="play.html">Go to the staff page</a></div></div>
+
+<main class="wrap stage" id="app" hidden>
+<section class="panel console" aria-label="EXCO console" id="consoleBox">
+<h2>Release a drop</h2>
+<p class="hint">Everything you type here goes out exactly as written.</p>
+<div class="blk"><span class="lbl">1. Card type</span>
+<div class="types" id="types">
+<button class="type on" data-t="q"><svg viewBox="0 0 24 24" fill="none" stroke="#17CDDB" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M9.2 9.2a2.8 2.8 0 1 1 3.9 2.6c-.7.3-1.1.8-1.1 1.5v.7M12 17.5h.01"/></svg><b>Flash question</b><span>First right answer</span></button>
+<button class="type" data-t="t"><svg viewBox="0 0 24 24" fill="none" stroke="#00D8BC" stroke-width="1.8"><rect x="2.5" y="6.5" width="19" height="14" rx="2"/><circle cx="12" cy="13.5" r="3.8"/><path d="M8.5 6.5l1.6-2.5h3.8l1.6 2.5"/></svg><b>Flash task</b><span>First valid photo</span></button>
+<button class="type" data-t="l"><svg viewBox="0 0 24 24" fill="none" stroke="#D0FCFF" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="#D0FCFF"/><circle cx="15.5" cy="15.5" r="1.3" fill="#D0FCFF"/><circle cx="12" cy="12" r="1.3" fill="#D0FCFF"/></svg><b>Lucky drop</b><span>Claim, then draw</span></button>
+</div></div>
+<div class="blk"><span class="lbl">2. Write the challenge <span>anything you like</span></span>
+<div data-f="q"><input class="field" id="qText" aria-label="Your question" maxlength="300" placeholder="Type your question" autocomplete="off"><p class="tip">Correct answer, used to mark responses</p><input class="field" id="qAns" aria-label="Correct answer" maxlength="120" placeholder="e.g. Where are you going?" autocomplete="off"></div>
+<div data-f="t" hidden><input class="field" id="tText" aria-label="Your task" maxlength="300" placeholder="e.g. Snap the most unusual item on your desk" autocomplete="off"><p class="tip">What counts as valid proof</p><input class="field" id="tProof" aria-label="What counts as proof" maxlength="200" value="A clear photo. No screens or documents." autocomplete="off"><p class="tip">Keep it safe: no running, no screens or documents, no customers.</p></div>
+<div data-f="l" hidden><input class="field" id="lText" aria-label="Message to staff" maxlength="300" value="Feeling lucky? Claim your entry." autocomplete="off"></div></div>
+<div class="blk"><label class="lbl" for="prize">3. Prize and time open</label>
+<div class="row2"><input class="field" id="prize" maxlength="80" placeholder="Type the prize" autocomplete="off"><select class="field" id="mins" aria-label="Time open"><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></div>
+<div class="chips" id="chips"><button class="chip">Mystery gift</button><button class="chip">Early close on Friday</button><button class="chip">Lunch with the MD</button><button class="chip">Movie tickets for two</button></div></div>
+<div class="blk"><p class="byline">Released by <b id="byName"></b></p></div>
+<div class="blk gobox"><button class="go" id="go"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#022D33" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Release<br>drop</button><p class="status" id="status">Ready when you are.</p></div>
+<div class="count" id="count" aria-hidden="true"></div>
+</section>
+
+<style>
+.live{min-height:600px;display:flex;flex-direction:column;gap:12px}
+.lhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.empty{min-height:220px;display:grid;place-items:center;border:2px dashed var(--line);border-radius:10px;color:var(--slate);text-align:center;padding:16px;background:var(--ground)}
+.dcard{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.dstrip{height:8px;background:var(--grad)}
+.dbody{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.dtop{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--slate);flex-wrap:wrap}
+.dtop b{color:var(--okc);font-weight:600}
+.dq{font-size:clamp(20px,2.4vw,26px);font-weight:700;line-height:1.15;margin:0}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.tag{display:inline-flex;gap:6px;align-items:center;background:var(--ground);border-radius:99px;padding:4px 12px;font-size:13px;color:var(--teal)}
+.tag.p{background:var(--honey)}
+.tag.ok::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green2)}
+.tag.err{background:#FBE9E6;color:#7A2418}
+.tag.err::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red)}
+.bar{height:6px;background:var(--ground);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cyan);transition:width 1s linear}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.feed li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--ground);border-radius:8px;padding:8px 10px}
+.feed li.new{animation:slide .35s ease-out both}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:#fff;border:1.5px solid var(--line)}
+.nm{font-size:15px;font-weight:600;line-height:1.2}
+.nm small{display:block;font-weight:400;font-size:13px;color:var(--slate);overflow-wrap:anywhere}
+.tm{font-size:13px;color:var(--slate);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.tm em{display:block;font-style:normal;font-weight:600}
+.ok em{color:var(--okc)}.bad em{color:var(--red)}.pend em{color:#8A6A00}
+.feed li.win{background:var(--teal);color:#fff}
+.feed li.win .av{background:var(--green);border-color:var(--green)}
+.feed li.win small,.feed li.win .tm,.feed li.win em{color:#BFF5EA}
+.rev{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.rev button{min-height:36px;padding:0 12px;border-radius:8px;border:1.5px solid var(--line);background:#fff;font-weight:600;color:var(--teal);font-size:14px}
+.rev .yes{background:var(--green);border-color:var(--green)}
+.rev .no{color:var(--red)}
+.thumb{width:100%;max-height:260px;object-fit:contain;background:#fff;border-radius:8px;margin-top:6px;border:1px solid var(--line)}
+.winner{position:absolute;inset:0;background:var(--teal);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:8px;z-index:4}
+.winner.show{display:flex;animation:fade .5s ease-out}
+@keyframes fade{from{opacity:0}}
+.winner h3{margin:0;font-size:clamp(32px,4.6vw,46px);line-height:1.05}
+.winner p{margin:0;color:#BFDDE0}
+.winner button{margin-top:12px;background:transparent;border:1.5px solid #3E7C85;color:#EAFFFE;border-radius:99px;padding:10px 18px;min-height:44px}
+</style>
+<section class="panel live" aria-live="polite">
+<div class="lhead"><h2>Live</h2><span class="hint" style="margin:0">Updates every few seconds</span></div>
+<div id="liveBody"><div class="empty"><p>No drops yet. Release the first one.</p></div></div>
+<div class="winner" id="winner">
+<div id="wCrown"></div><p id="wType">Winner</p><h3 id="wName"></h3><p id="wSub"></p><span class="pz" id="wPrize"></span>
+<button id="wClose">Back to the live view</button>
+</div>
+</section>
+</main>
+
+<style>
+.logsec{margin-top:36px}
+.logsec .panel{padding:20px 24px}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+th{text-align:left;font-weight:600;color:var(--slate);border-bottom:2px solid var(--teal);padding:8px}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+<section class="wrap logsec" id="logSec" hidden><div class="panel">
+<div class="lh"><div><h2>Drop log</h2><p class="hint" style="margin:0">Every drop, who released it and how it was decided.</p></div><button class="btn ghost" id="csv">Download CSV</button></div>
+<div class="scroll"><table><thead><tr><th>Released</th><th>Card</th><th>Challenge</th><th>Released by</th><th>Responses</th><th>Winner</th><th>Prize</th><th>Status</th></tr></thead><tbody id="log"></tbody></table></div>
+</div></section>
+<footer class="wrap">SoSciartal Giveaway · Strategy, Intelligence &amp; Projects · internal use only</footer>
+<div class="sweep" id="sweep"></div>
+<canvas id="fx"></canvas>
+
+<script src="assets/msal-browser-3.30.0.min.js"></script>
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const { esc, stamp, hm, ini, wait } = GA;
+const NAMES = { q: "Flash question", t: "Flash task", l: "Lucky drop" };
+let me = null, type = "q", current = null, seen = new Set(), shownWin = new Set(), skew = 0, busy = false, photoCache = {};
+
+boot();
+async function boot() {
+  try {
+    const acct = await GA.init();
+    if (!acct) { $("gate").hidden = false; return; }
+    me = await GA.api("/api/me");
+    $("who").hidden = false; $("whoName").textContent = me.name;
+    if (me.role === "staff") { $("denied").hidden = false; return; }
+    $("app").hidden = false; $("logSec").hidden = false; $("byName").textContent = me.name;
+    if (me.role !== "exco") { $("consoleBox").hidden = true; document.querySelector(".stage").style.gridTemplateColumns = "minmax(0,1fr)"; }
+    await refresh(true);
+    setInterval(() => refresh(false), 3000);
+  } catch (e) { $("gate").hidden = false; $("gateMsg").textContent = e.message; }
+}
+$("signIn").onclick = () => GA.signIn();
+$("signOut").onclick = () => GA.signOut();
+
+/* console */
+$("types").addEventListener("click", e => { const b = e.target.closest(".type"); if (!b || busy) return;
+  document.querySelectorAll(".type").forEach(x => x.classList.toggle("on", x === b)); type = b.dataset.t;
+  document.querySelectorAll("[data-f]").forEach(f => f.hidden = f.dataset.f !== type); });
+$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; $("prize").value = b.textContent; $("prize").classList.remove("err"); });
+document.querySelectorAll(".console .field").forEach(f => f.addEventListener("input", () => f.classList.remove("err")));
+function need(id) { const f = $(id); if (f.value.trim()) return false; f.classList.remove("err"); void f.offsetWidth; f.classList.add("err"); f.focus(); return true; }
+function status(t, bad) { $("status").innerHTML = t; $("status").classList.toggle("bad", !!bad); }
+
+$("go").onclick = async () => {
+  if (busy) return;
+  const body = { type, prize: $("prize").value.trim(), minutes: +$("mins").value };
+  if (type === "q") { if (need("qText") || need("qAns")) return status("Write the question and its correct answer.", true); body.prompt = $("qText").value; body.answer = $("qAns").value; }
+  if (type === "t") { if (need("tText")) return status("Write the task.", true); body.prompt = $("tText").value; body.proof = $("tProof").value; }
+  if (type === "l") { if (need("lText")) return status("Write a short message for staff.", true); body.prompt = $("lText").value; }
+  if (need("prize")) return status("Type the prize.", true);
+  busy = true; $("go").disabled = true;
+  const c = $("count"); c.classList.add("show");
+  for (const k of ["3", "2", "1"]) { c.innerHTML = "<span>" + k + "</span>"; await wait(600); }
+  c.classList.remove("show");
+  status("Sending to all staff…");
+  try {
+    const r = await GA.api("/api/drops", { method: "POST", body });
+    const s = $("sweep"); s.classList.remove("go"); void s.offsetWidth; s.classList.add("go");
+    status("Released. Email: <b>" + esc(r.mail) + "</b> · Teams: <b>" + esc(r.teams) + "</b>", /failed/.test(r.mail + r.teams));
+    ["qText", "qAns", "tText"].forEach(id => $(id).value = ""); $("prize").value = "";
+    current = null; await refresh(true);
+  } catch (e) { status(esc(e.message), true); }
+  busy = false; $("go").disabled = false;
+};
+
+/* live view */
+async function refresh(full) {
+  try {
+    if (full || !current || Date.now() % 15000 < 3000) {
+      const d = await GA.api("/api/drops?limit=50"); skew = d.now - Date.now();
+      renderLog(d.drops);
+      if (!d.drops.length) return;
+      if (!current || current.id !== d.drops[0].id) { current = d.drops[0]; seen = new Set(); }
+    }
+    const busyDrop = current && (current.status === "open" || current.status === "reviewing");
+    if (current && (busyDrop || full || !$("liveBody").dataset.done)) {
+      const r = await GA.api("/api/drops/" + current.id + "/responses"); skew = r.now - Date.now();
+      current = r.drop; renderLive(r.drop, r.responses);
+      $("liveBody").dataset.done = busyDrop ? "" : "1";
+    }
+  } catch (e) { console.warn(e); }
+}
+
+function renderLive(d, list) {
+  const now = Date.now() + skew, open = d.status === "open";
+  const left = Math.max(0, d.closesAt - now), total = d.closesAt - d.createdAt;
+  const stateText = { open: "Open · closes at " + hm(d.closesAt), reviewing: "Closed to entries · photos awaiting review", won: "Won", closed: "Closed with no winner" }[d.status];
+  const deliv = s => (s || "pending").startsWith("failed") ? "err" : "ok";
+  let html = `<div class="dcard"><div class="dstrip"></div><div class="dbody">
+    <div class="dtop"><b>${esc(NAMES[d.type])}</b><span>from ${esc(d.releasedBy)} · ${hm(d.createdAt)}</span></div>
+    <p class="dq">${esc(d.prompt)}</p>
+    <div class="meta"><span class="tag p">Prize: ${esc(d.prize)}</span>${d.answer ? `<span class="tag">Answer: ${esc(d.answer)}</span>` : ""}${d.proof ? `<span class="tag">Proof: ${esc(d.proof)}</span>` : ""}</div>
+    <div class="meta"><span class="tag ${deliv(d.mailStatus)}">Email: ${esc(d.mailStatus || "pending")}</span><span class="tag ${deliv(d.teamsStatus)}">Teams: ${esc(d.teamsStatus || "pending")}</span></div>
+    ${open ? `<div class="bar"><i style="width:${(left / total * 100).toFixed(1)}%"></i></div>` : ""}
+    <div class="acts"><span class="hint" style="margin:0">${esc(stateText)}${d.winnerName ? ": <b>" + esc(d.winnerName) + "</b>" : ""} · ${list.length} response${list.length === 1 ? "" : "s"}</span>
+    ${open && me.role === "exco" ? `<button class="btn ghost" id="closeNow">${d.type === "l" ? "Close and draw now" : "Close now"}</button>` : ""}</div>
+    ${d.drawDetail ? `<p class="hint" style="margin:0">${esc(d.drawDetail)}</p>` : ""}
+  </div></div>`;
+  if (!list.length) html += `<div class="empty" style="min-height:140px"><p>${open ? "Waiting for the first response…" : "No responses."}</p></div>`;
+  const firstPending = list.find(r => r.review === "pending");
+  html += `<ul class="feed">` + list.slice().reverse().map(r => {
+    let label = "Entry claimed", cls = "";
+    if (d.type === "q") { label = r.correct ? "Correct" : "Wrong: “" + r.answer + "”"; cls = r.correct ? "ok" : "bad"; }
+    if (d.type === "t") { label = { pending: "Photo awaiting review", approved: "Approved", rejected: "Rejected" + (r.reviewReason ? ": " + r.reviewReason : "") }[r.review] || "Photo"; cls = { pending: "pend", approved: "ok", rejected: "bad" }[r.review] || ""; }
+    if (r.winner) cls += " win";
+    const isNew = !seen.has(r.id); seen.add(r.id);
+    const canReview = d.type === "t" && firstPending && firstPending.id === r.id && d.status !== "won";
+    return `<li class="${cls}${isNew ? " new" : ""}"><span class="av">${esc(ini(r.name))}</span><span class="nm">${esc(r.name)}${r.winner ? "<small>Winner</small>" : ""}
+      ${d.type === "t" && r.hasPhoto ? `<img class="thumb" data-rid="${r.id}" alt="Photo from ${esc(r.name)}">` : ""}
+      ${canReview ? `<span class="rev"><button class="yes" data-ok="${r.id}">Approve</button><button class="no" data-no="${r.id}">Reject</button></span>` : ""}</span>
+      <span class="tm"><em>${esc(label)}</em>${stamp(r.receivedAt)}</span></li>`;
+  }).join("") + `</ul>`;
+  $("liveBody").innerHTML = html;
+  $("liveBody").querySelectorAll("img[data-rid]").forEach(loadPhoto);
+  const cn = $("closeNow"); if (cn) cn.onclick = async () => { cn.disabled = true; try { await GA.api("/api/drops/" + d.id + "/close", { method: "POST" }); await refresh(true); } catch (e) { alertBox(e.message); cn.disabled = false; } };
+  $("liveBody").querySelectorAll("[data-ok],[data-no]").forEach(b => b.onclick = async () => {
+    const ok = !!b.dataset.ok, rid = b.dataset.ok || b.dataset.no;
+    let reason = "";
+    if (!ok) { reason = window.prompt ? (prompt("Reason for rejecting (optional)", "Shows a screen or document") || "") : ""; }
+    b.disabled = true;
+    try { const r = await GA.api("/api/drops/" + d.id + "/review", { method: "POST", body: { responseId: +rid, decision: ok ? "approve" : "reject", reason } }); current = r.drop; renderLive(r.drop, r.responses); }
+    catch (e) { alertBox(e.message); b.disabled = false; }
+  });
+  if (d.status === "won" && !shownWin.has(d.id)) { shownWin.add(d.id); showWinner(d); }
+}
+
+async function loadPhoto(img) {
+  const rid = img.dataset.rid;
+  if (!photoCache[rid]) {
+    try { const res = await GA.api("/api/drops/" + current.id + "/photo/" + rid, { raw: true }); photoCache[rid] = URL.createObjectURL(await res.blob()); }
+    catch (e) { return; }
+  }
+  img.src = photoCache[rid];
+}
+
+function showWinner(d) {
+  const how = { q: "First correct answer", t: "First valid photo", l: "Lucky draw" }[d.type];
+  $("wCrown").innerHTML = GA.CROWN; $("wType").textContent = NAMES[d.type] + " winner";
+  $("wName").textContent = d.winnerName; $("wSub").textContent = how + " · decided at " + stamp(d.decidedAt);
+  $("wPrize").textContent = d.prize; $("winner").classList.add("show"); GA.confetti();
+}
+$("wClose").onclick = () => $("winner").classList.remove("show");
+function alertBox(msg) { status(esc(msg), true); }
+
+function renderLog(drops) {
+  $("log").innerHTML = drops.map(d => `<tr><td class="n">${new Date(d.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${hm(d.createdAt)}</td><td>${esc(NAMES[d.type])}</td>
+    <td>${esc(d.prompt)}</td><td>${esc(d.releasedBy)}</td><td class="n">${d.responses}</td><td>${esc(d.winnerName || "None")}</td><td>${esc(d.prize)}</td><td>${esc(d.status)}</td></tr>`).join("")
+    || `<tr><td colspan="8">No drops yet.</td></tr>`;
+}
+$("csv").onclick = async () => {
+  try { const res = await GA.api("/api/export.csv", { raw: true }); const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a"); a.href = url; a.download = "sosciartal-giveaway-log.csv"; document.body.appendChild(a); a.click(); a.remove(); }
+  catch (e) { alertBox(e.message); }
+};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+/* SoSciartal Giveaway: shared styles (Sciart brand: deep teal, cyan, green, Effra) */
+@font-face{font-family:Effra;src:url(effra-regular.woff2) format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:Effra;src:url(effra-semibold.woff2) format("woff2");font-weight:600;font-display:block}
+@font-face{font-family:Effra;src:url(effra-bold.woff2) format("woff2");font-weight:700;font-display:block}
+:root{color-scheme:light;--teal:#022D33;--teal2:#0B3E46;--teal3:#0F4A53;--green:#00D8BC;--green2:#00B39C;--cyan:#17CDDB;--honey:#E0FFF0;--tint:#D0FCFF;--ground:#F2F6F6;--paper:#FFFFFF;--slate:#37606C;--line:#DCE6E7;--red:#B83A2A;--okc:#067A6B;--grad:linear-gradient(100deg,#17CDDB,#00D8BC)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--ground);color:var(--teal);font:16px/1.5 Effra,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+button,input,select,textarea{font-family:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+.hero{background:var(--teal);color:#EAFFFE;padding:20px 0 26px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.top img{height:32px;width:auto;display:block}
+.who-chip{display:flex;align-items:center;gap:10px;font-size:14px;color:#BFDDE0}
+.who-chip b{color:#fff;font-weight:600}
+.link{background:none;border:0;color:var(--cyan);font-weight:600;font-size:14px;padding:8px 4px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+.hero h1{margin:26px 0 0;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:700;color:#fff}
+.hero p{margin:6px 0 0;max-width:60ch;color:#BFDDE0}
+
+/* generic */
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:24px;position:relative;overflow:hidden}
+.panel h2{margin:0 0 4px;font-size:22px;font-weight:700}
+.hint{margin:0 0 16px;color:var(--slate);font-size:14px}
+.field{width:100%;background:#fff;color:var(--teal);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px;min-height:46px}
+.field:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(23,205,219,.25)}
+.field.err{border-color:var(--red);animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.btn{min-height:48px;border:0;border-radius:10px;padding:0 20px;font-weight:700;font-size:16px;background:var(--grad);color:var(--teal)}
+.btn.dark{background:var(--teal);color:#fff}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--teal)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.link:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.notice{border-radius:10px;padding:14px 16px;font-size:15px;background:var(--honey);color:var(--teal)}
+.notice.bad{background:#FBE9E6;color:#7A2418}
+.gate{max-width:520px;margin:48px auto;text-align:center}
+.gate .panel{padding:36px 28px}
+.gate p{color:var(--slate)}
+
+/* animation helpers */
+.count{position:absolute;inset:0;display:grid;place-items:center;background:rgba(2,45,51,.92);font-size:140px;font-weight:700;color:var(--green);opacity:0;pointer-events:none;z-index:6}
+.count.show{opacity:1}
+.count span{animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(2.2);opacity:0}40%{transform:scale(.9);opacity:1}100%{transform:scale(1)}}
+.sweep{position:fixed;left:-70%;top:38%;width:70%;height:110px;background:var(--grad);transform:rotate(-18deg);z-index:50;pointer-events:none;opacity:0}
+.sweep.go{animation:sweep .9s cubic-bezier(.6,0,.3,1)}
+@keyframes sweep{0%{left:-70%;opacity:1}100%{left:120%;opacity:1}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+.crown{width:84px;height:84px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(4deg)}}
+.pz{display:inline-block;background:var(--grad);color:var(--teal);font-weight:600;padding:8px 18px;border-radius:99px;max-width:100%;overflow-wrap:anywhere}
+.dropin{animation:drop .9s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes drop{0%{transform:translateY(-160px) rotate(-6deg);opacity:0}100%{transform:none;opacity:1}}
+footer{color:var(--slate);font-size:13px;padding:28px 0 40px}

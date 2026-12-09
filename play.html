@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoSciartal Giveaway</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/giveaway.css">
+<style>
+.hero{padding-bottom:70px}
+.hero h1{margin-top:18px}
+.stagep{max-width:520px;margin:-50px auto 0;padding:0 16px}
+.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 24px 50px -30px rgba(2,45,51,.6);position:relative}
+.cstrip{height:92px;background:var(--grad);display:flex;align-items:flex-end;padding:0 22px 12px;font-weight:600;font-size:13px;letter-spacing:.04em;color:var(--teal)}
+.ring{position:absolute;top:58px;right:20px;width:68px;height:68px;background:#fff;border-radius:50%;box-shadow:0 6px 14px -8px rgba(2,45,51,.5)}
+.ring svg{width:68px;height:68px;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-variant-numeric:tabular-nums}
+.cbody{padding:20px 22px 24px;display:flex;flex-direction:column;gap:12px}
+.cfrom{font-size:14px;color:var(--slate);margin:0}
+.cq{font-size:clamp(24px,5vw,30px);font-weight:700;line-height:1.15;margin:0}
+.cpz{align-self:flex-start;background:var(--honey);border-radius:99px;padding:5px 14px;font-size:14px}
+.cpz b{font-weight:600}
+.small{font-size:14px;color:var(--slate);margin:0}
+.upl{border:2px dashed var(--line);border-radius:12px;min-height:170px;display:grid;place-items:center;text-align:center;color:var(--slate);font-size:15px;position:relative;overflow:hidden;cursor:pointer;padding:12px}
+.upl input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.big{width:100%;min-height:56px;font-size:18px}
+.claim{min-height:72px;font-size:20px}
+.center{text-align:center;align-items:center}
+.tick{width:96px;height:96px;margin:6px auto 0}
+.tick circle{fill:var(--honey)}
+.tick path{fill:none;stroke:var(--green2);stroke-width:6;stroke-linecap:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .6s .2s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.stamp{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;margin:0}
+.dots span{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cyan);margin:0 3px;animation:dot 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes dot{50%{transform:translateY(-6px);opacity:.4}}
+.won{background:var(--teal);color:#fff}
+.won .small{color:#BFDDE0}
+.res h2{margin:0;font-size:32px;line-height:1.1}
+.waiting{padding:44px 26px;text-align:center}
+.waiting h2{margin:0 0 6px}
+.err{margin-top:12px}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<div class="top"><img src="assets/logo-white.png" alt="Sciart Finance"><div class="who-chip" id="who" hidden><span><b id="whoName"></b></span><button class="link" id="signOut">Sign out</button></div></div>
+<h1>SoSciartal Giveaway</h1>
+</div></header>
+
+<main class="stagep">
+<div class="card" id="card"><div class="waiting"><h2>Loading…</h2><p class="small">Checking for a giveaway.</p></div></div>
+<div class="notice err" id="msg" hidden></div>
+<p class="small" style="text-align:center;margin-top:18px" id="foot">Only the time our server receives your response counts. One response each.</p>
+</main>
+<footer class="wrap" style="text-align:center">SoSciartal Giveaway · internal use only</footer>
+<canvas id="fx"></canvas>
+
+<script src="assets/msal-browser-3.30.0.min.js"></script>
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const { esc, stamp, hm, wait } = GA;
+const dropId = new URLSearchParams(location.search).get("d");
+let me = null, state = null, skew = 0, timer = 0, poll = 0, photo = null, sending = false, celebrated = false, view = "";
+
+boot();
+async function boot() {
+  try {
+    const acct = await GA.init();
+    if (!acct) return renderSignIn();
+    $("who").hidden = false;
+    await load();
+    poll = setInterval(load, 4000);
+  } catch (e) { renderSignIn(e.message); }
+}
+$("signOut").onclick = () => GA.signOut();
+
+function renderSignIn(msg) {
+  view = "signin";
+  $("card").innerHTML = `<div class="waiting"><h2>Sign in to play</h2><p class="small">${esc(msg || "Use your Sciart Microsoft account so we know who responded.")}</p><p style="margin-top:18px"><button class="btn dark big" id="si">Sign in with Microsoft</button></p></div>`;
+  $("si").onclick = () => GA.signIn();
+}
+
+async function load() {
+  try {
+    const d = await GA.api(dropId ? "/api/drops/" + dropId : "/api/drops/current");
+    skew = d.now - Date.now(); me = d.me; $("whoName").textContent = me.name; state = d; render();
+  } catch (e) { showMsg(e.message); }
+}
+function showMsg(t) { $("msg").hidden = !t; $("msg").textContent = t || ""; }
+
+function render() {
+  const d = state.drop, mine = state.mine;
+  if (!d) return set("none", `<div class="waiting"><h2>No giveaway right now</h2><p class="small">Keep an eye on your email and Teams. The next drop could land at any moment.</p></div>`);
+  const staffOnly = me.role === "staff";
+  if (d.status !== "open") return result(d, mine);
+  if (mine) return submitted(d, mine);
+  if (!staffOnly) return set("exco-" + d.id, head(d) + `<div class="cbody"><p class="cfrom">From ${esc(d.releasedBy)}</p><p class="cq">${esc(d.prompt)}</p><span class="cpz">Up for grabs: <b>${esc(d.prize)}</b></span><p class="notice">You are signed in as EXCO or the drop administrator, so you can see this drop but cannot take part. <a href="index.html">Open the console</a></p></div>`, true);
+  openCard(d);
+}
+
+function set(key, html, ring) {
+  if (view === key) return false;
+  view = key; $("card").className = "card"; $("card").innerHTML = html;
+  if (ring) startRing(state.drop);
+  return true;
+}
+
+function head(d) {
+  return `<div class="cstrip">GIVEAWAY · ${esc(d.typeName.toUpperCase())}</div>
+  <div class="ring"><svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="29" fill="none" stroke="#E6EEEF" stroke-width="6"/><circle id="arc" cx="34" cy="34" r="29" fill="none" stroke="#17CDDB" stroke-width="6" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="0"/></svg><b id="secs"></b></div>`;
+}
+
+function startRing(d) {
+  clearInterval(timer);
+  const tick = () => {
+    const arc = $("arc"), secs = $("secs"); if (!arc) return clearInterval(timer);
+    const left = Math.max(0, d.closesAt - (Date.now() + skew)), total = d.closesAt - d.createdAt;
+    const s = Math.ceil(left / 1000); secs.textContent = s >= 60 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : s + "s";
+    arc.style.strokeDashoffset = 182.2 * (1 - left / total);
+    if (left <= 0) { clearInterval(timer); setTimeout(load, 1200); }
+  };
+  tick(); timer = setInterval(tick, 250);
+}
+
+function openCard(d) {
+  if (!set("open-" + d.id, "", false)) { const c = $("cnt"); if (c) c.textContent = d.responses + " colleague" + (d.responses === 1 ? " has" : "s have") + " responded so far"; return; }
+  $("card").classList.add("dropin");
+  let ans = "";
+  if (d.type === "q") ans = `<input class="field" id="aIn" maxlength="200" placeholder="Type your answer" autocomplete="off" aria-label="Your answer"><button class="btn big" id="send">Submit answer</button>`;
+  if (d.type === "t") ans = `<label class="upl" id="upl"><span>Tap to take or choose a photo<br><span class="small">${esc(d.proof || "No screens or documents")}</span></span><input type="file" accept="image/*" id="file" aria-label="Choose a photo"></label><button class="btn big" id="send" disabled>Submit photo</button>`;
+  if (d.type === "l") ans = `<button class="btn big claim" id="send">Claim my entry</button>`;
+  $("card").innerHTML = head(d) + `<div class="cbody"><p class="cfrom">From ${esc(d.releasedBy)} · closes at ${hm(d.closesAt)}</p><p class="cq">${esc(d.prompt)}</p>
+    <span class="cpz">Up for grabs: <b>${esc(d.prize)}</b></span>${ans}<p class="small" id="cnt">${d.responses} colleague${d.responses === 1 ? " has" : "s have"} responded so far</p></div>`;
+  startRing(d);
+  if (d.type === "q") { $("aIn").focus(); $("aIn").addEventListener("keydown", e => { if (e.key === "Enter") send(d); }); }
+  if (d.type === "t") $("file").addEventListener("change", async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { photo = await shrink(f); $("upl").insertAdjacentHTML("beforeend", `<img src="${photo}" alt="Your photo">`); $("send").disabled = false; }
+    catch (err) { showMsg("That file could not be read as a photo. Try another."); }
+  });
+  $("send").onclick = () => send(d);
+}
+
+async function send(d) {
+  if (sending) return;
+  const body = {};
+  if (d.type === "q") { const v = $("aIn").value.trim(); if (!v) { $("aIn").classList.add("err"); $("aIn").focus(); return; } body.answer = v; }
+  if (d.type === "t") { if (!photo) return; body.photo = photo; }
+  sending = true; $("send").disabled = true; $("send").textContent = "Sending…"; showMsg("");
+  try { state = await GA.api("/api/drops/" + d.id + "/respond", { method: "POST", body }); view = ""; render(); }
+  catch (e) { showMsg(e.message); $("send").disabled = false; $("send").textContent = "Try again"; if (e.status === 409) { view = ""; await load(); } }
+  sending = false;
+}
+
+function shrink(file) {
+  return new Promise((ok, bad) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const max = 1280, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", .78)); };
+    img.onerror = bad; img.src = url;
+  });
+}
+
+function submitted(d, mine) {
+  set("sent-" + d.id, `<div class="cbody center res" style="padding:34px 22px">
+    <svg class="tick" viewBox="0 0 96 96"><circle cx="48" cy="48" r="46"/><path d="M30 49l12 12 24-26"/></svg>
+    <p class="small">Received at</p><p class="stamp">${stamp(mine.receivedAt)}</p>
+    <p class="small">You were number ${mine.position} to respond.</p>
+    <p class="small" style="margin-top:12px">Results as soon as the drop is decided</p><div class="dots"><span></span><span></span><span></span></div></div>`);
+}
+
+function result(d, mine) {
+  clearInterval(timer);
+  const key = "res-" + d.id + "-" + d.status;
+  let html, won = d.youWon;
+  if (won) {
+    html = `<div class="cbody center res" style="padding:40px 22px">${GA.CROWN}<p class="small">${esc(d.typeName)} winner</p><h2>You won!</h2><span class="pz">${esc(d.prize)}</span><p class="small" style="margin-top:10px">PMD will be in touch about collecting your prize.</p></div>`;
+  } else if (d.status === "reviewing") {
+    html = `<div class="cbody center res" style="padding:40px 22px"><h2>Entries closed</h2><p class="small">Photos are being checked in the order they arrived.${mine ? " Yours was number " + mine.position + "." : ""}</p><div class="dots"><span></span><span></span><span></span></div></div>`;
+  } else if (d.status === "won") {
+    const lost = mine && d.type === "q" && mine.correct === false;
+    html = `<div class="cbody center res" style="padding:40px 22px"><h2>${mine ? (lost ? "Not quite" : "So close") : "This one’s been won"}</h2>
+      ${lost && d.answer ? `<p class="small">The answer was “${esc(d.answer)}”.</p>` : ""}
+      <p class="small"><b style="color:var(--teal)">${esc(d.winnerName)}</b> won ${esc(d.prize)}.</p><p class="small">The next drop could be yours.</p></div>`;
+  } else {
+    html = `<div class="cbody center res" style="padding:40px 22px"><h2>Drop closed</h2><p class="small">No winner this time.${d.answer ? " The answer was “" + esc(d.answer) + "”." : ""}</p><p class="small">Watch out for the next one.</p></div>`;
+  }
+  if (set(key, html)) {
+    if (won) { $("card").classList.add("won"); if (!celebrated) { celebrated = true; GA.confetti(); } }
+    if (dropId && (d.status === "won" || d.status === "closed")) clearInterval(poll);
+  }
+}
+}
+</script>
+</body>
+</html>
