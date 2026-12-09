@@ -26,7 +26,7 @@
 .type.on::after{content:"";position:absolute;top:10px;right:10px;width:16px;height:16px;border-radius:50%;background:var(--cyan) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23022D33' stroke-width='2'/%3E%3C/svg%3E")}
 .type:focus-visible,.chip:focus-visible,.go:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .console .field{border-color:transparent}
-.row2{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:8px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chip{background:transparent;border:1.5px solid #2B6B75;color:#EAFFFE;border-radius:99px;padding:6px 12px;font-size:13px;min-height:34px}
 .chip:hover{border-color:var(--green);color:#fff}
@@ -47,7 +47,7 @@
 </div></header>
 
 <div class="wrap gate" id="gate" hidden><div class="panel"><h2>Sign in to continue</h2><p id="gateMsg">Use your Sciart Microsoft account.</p><button class="btn dark" id="signIn">Sign in with Microsoft</button></div></div>
-<div class="wrap gate" id="denied" hidden><div class="panel"><h2>This console is for EXCO</h2><p>You can still take part in every giveaway from the staff page.</p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="play.html">Go to the staff page</a></div></div>
+<div class="wrap gate" id="denied" hidden><div class="panel"><h2>This console is for EXCO</h2><p>You can still take part in every giveaway from the staff page. If you were asked to check a drop, open the link in that email.</p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="play.html">Go to the staff page</a></div></div>
 
 <main class="wrap stage" id="app" hidden>
 <section class="panel console" aria-label="EXCO console" id="consoleBox">
@@ -60,11 +60,14 @@
 <button class="type" data-t="l"><svg viewBox="0 0 24 24" fill="none" stroke="#D0FCFF" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="#D0FCFF"/><circle cx="15.5" cy="15.5" r="1.3" fill="#D0FCFF"/><circle cx="12" cy="12" r="1.3" fill="#D0FCFF"/></svg><b>Lucky drop</b><span>Claim, then draw</span></button>
 </div></div>
 <div class="blk"><span class="lbl">2. Write the challenge <span>anything you like</span></span>
-<div data-f="q"><input class="field" id="qText" aria-label="Your question" maxlength="300" placeholder="Type your question" autocomplete="off"><p class="tip">Correct answer, used to mark responses</p><input class="field" id="qAns" aria-label="Correct answer" maxlength="120" placeholder="e.g. Where are you going?" autocomplete="off"></div>
+<div data-f="q"><input class="field" id="qText" aria-label="Your question" maxlength="300" placeholder="Type your question" autocomplete="off"><p class="tip">Correct answer <b style="color:#fff;font-weight:600">(optional)</b>. Fill it in and answers are marked automatically. Leave it blank if you don’t know it, and you’ll check answers in the order they arrive.</p><input class="field" id="qAns" aria-label="Correct answer (optional)" maxlength="120" placeholder="Optional, e.g. Where are you going?" autocomplete="off"></div>
 <div data-f="t" hidden><input class="field" id="tText" aria-label="Your task" maxlength="300" placeholder="e.g. Snap the most unusual item on your desk" autocomplete="off"><p class="tip">What counts as valid proof</p><input class="field" id="tProof" aria-label="What counts as proof" maxlength="200" value="A clear photo. No screens or documents." autocomplete="off"><p class="tip">Keep it safe: no running, no screens or documents, no customers.</p></div>
 <div data-f="l" hidden><input class="field" id="lText" aria-label="Message to staff" maxlength="300" value="Feeling lucky? Claim your entry." autocomplete="off"></div></div>
+<div class="blk" id="verBlk"><label class="lbl" for="ver">Who checks the responses? <span>optional</span></label>
+<input class="field" id="ver" type="email" maxlength="120" placeholder="Their Sciart email address" autocomplete="off">
+<p class="tip">They get an email with a link to a checking page, where they approve the first valid response. They can’t take part in this drop. Leave it blank to check responses yourself in this console.</p></div>
 <div class="blk"><label class="lbl" for="prize">3. Prize and time open</label>
-<div class="row2"><input class="field" id="prize" maxlength="80" placeholder="Type the prize" autocomplete="off"><select class="field" id="mins" aria-label="Time open"><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></div>
+<div class="row2"><input class="field" id="prize" maxlength="80" placeholder="Type the prize" autocomplete="off"><select class="field" id="mins" aria-label="Time open"><option value="0" selected>Until someone wins</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></div>
 <div class="chips" id="chips"><button class="chip">Mystery gift</button><button class="chip">Early close on Friday</button><button class="chip">Lunch with the MD</button><button class="chip">Movie tickets for two</button></div></div>
 <div class="blk"><p class="byline">Released by <b id="byName"></b></p></div>
 <div class="blk gobox"><button class="go" id="go"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#022D33" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Release<br>drop</button><p class="status" id="status">Ready when you are.</p></div>
@@ -151,6 +154,8 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 const $ = id => document.getElementById(id);
 const { esc, stamp, hm, ini, wait } = GA;
 const NAMES = { q: "Flash question", t: "Flash task", l: "Lucky drop" };
+const focusId = new URLSearchParams(location.search).get("d");
+let checkerMode = false;
 let me = null, type = "q", current = null, seen = new Set(), shownWin = new Set(), skew = 0, busy = false, photoCache = {};
 
 boot();
@@ -160,7 +165,15 @@ async function boot() {
     if (!acct) { $("gate").hidden = false; return; }
     me = await GA.api("/api/me");
     $("who").hidden = false; $("whoName").textContent = me.name;
-    if (me.role === "staff") { $("denied").hidden = false; return; }
+    if (me.role === "staff") {
+      if (!focusId) { $("denied").hidden = false; return; }
+      try { const r = await GA.api("/api/drops/" + focusId + "/responses"); current = r.drop; }
+      catch (e) { $("denied").hidden = false; return; }
+      checkerMode = true; $("app").hidden = false; $("consoleBox").hidden = true;
+      document.querySelector(".stage").style.gridTemplateColumns = "minmax(0,1fr)";
+      document.querySelector(".hero p").textContent = "You’ve been asked to check the responses to this giveaway. Approve the first valid one and that person wins.";
+      await refresh(true); setInterval(() => refresh(false), 3000); return;
+    }
     $("app").hidden = false; $("logSec").hidden = false; $("byName").textContent = me.name;
     if (me.role !== "exco") { $("consoleBox").hidden = true; document.querySelector(".stage").style.gridTemplateColumns = "minmax(0,1fr)"; }
     await refresh(true);
@@ -173,7 +186,9 @@ $("signOut").onclick = () => GA.signOut();
 /* console */
 $("types").addEventListener("click", e => { const b = e.target.closest(".type"); if (!b || busy) return;
   document.querySelectorAll(".type").forEach(x => x.classList.toggle("on", x === b)); type = b.dataset.t;
-  document.querySelectorAll("[data-f]").forEach(f => f.hidden = f.dataset.f !== type); });
+  document.querySelectorAll("[data-f]").forEach(f => f.hidden = f.dataset.f !== type); showVer(); });
+function showVer() { $("verBlk").hidden = !(type === "t" || (type === "q" && !$("qAns").value.trim())); }
+$("qAns").addEventListener("input", showVer); showVer();
 $("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; $("prize").value = b.textContent; $("prize").classList.remove("err"); });
 document.querySelectorAll(".console .field").forEach(f => f.addEventListener("input", () => f.classList.remove("err")));
 function need(id) { const f = $(id); if (f.value.trim()) return false; f.classList.remove("err"); void f.offsetWidth; f.classList.add("err"); f.focus(); return true; }
@@ -182,10 +197,11 @@ function status(t, bad) { $("status").innerHTML = t; $("status").classList.toggl
 $("go").onclick = async () => {
   if (busy) return;
   const body = { type, prize: $("prize").value.trim(), minutes: +$("mins").value };
-  if (type === "q") { if (need("qText") || need("qAns")) return status("Write the question and its correct answer.", true); body.prompt = $("qText").value; body.answer = $("qAns").value; }
+  if (type === "q") { if (need("qText")) return status("Write the question.", true); body.prompt = $("qText").value; body.answer = $("qAns").value; }
   if (type === "t") { if (need("tText")) return status("Write the task.", true); body.prompt = $("tText").value; body.proof = $("tProof").value; }
   if (type === "l") { if (need("lText")) return status("Write a short message for staff.", true); body.prompt = $("lText").value; }
   if (need("prize")) return status("Type the prize.", true);
+  if (!$("verBlk").hidden && $("ver").value.trim()) body.verifier = $("ver").value.trim();
   busy = true; $("go").disabled = true;
   const c = $("count"); c.classList.add("show");
   for (const k of ["3", "2", "1"]) { c.innerHTML = "<span>" + k + "</span>"; await wait(600); }
@@ -194,8 +210,8 @@ $("go").onclick = async () => {
   try {
     const r = await GA.api("/api/drops", { method: "POST", body });
     const s = $("sweep"); s.classList.remove("go"); void s.offsetWidth; s.classList.add("go");
-    status("Released. Email: <b>" + esc(r.mail) + "</b> · Teams: <b>" + esc(r.teams) + "</b>", /failed/.test(r.mail + r.teams));
-    ["qText", "qAns", "tText"].forEach(id => $(id).value = ""); $("prize").value = "";
+    status("Released. Email: <b>" + esc(r.mail) + "</b> · Teams: <b>" + esc(r.teams) + "</b>" + (r.checker && r.checker !== "none" ? " · Checker: <b>" + esc(r.checker) + "</b>" : "") + (type === "l" && body.minutes === 0 ? "<br>Press <b>Close and draw now</b> when you’re ready to pick the winner." : ""), /failed/.test(r.mail + r.teams));
+    ["qText", "qAns", "tText", "ver"].forEach(id => $(id).value = ""); $("prize").value = ""; showVer();
     current = null; await refresh(true);
   } catch (e) { status(esc(e.message), true); }
   busy = false; $("go").disabled = false;
@@ -204,7 +220,7 @@ $("go").onclick = async () => {
 /* live view */
 async function refresh(full) {
   try {
-    if (full || !current || Date.now() % 15000 < 3000) {
+    if (!checkerMode && (full || !current || Date.now() % 15000 < 3000)) {
       const d = await GA.api("/api/drops?limit=50"); skew = d.now - Date.now();
       renderLog(d.drops);
       if (!d.drops.length) return;
@@ -221,15 +237,15 @@ async function refresh(full) {
 
 function renderLive(d, list) {
   const now = Date.now() + skew, open = d.status === "open";
-  const left = Math.max(0, d.closesAt - now), total = d.closesAt - d.createdAt;
-  const stateText = { open: "Open · closes at " + hm(d.closesAt), reviewing: "Closed to entries · photos awaiting review", won: "Won", closed: "Closed with no winner" }[d.status];
+  const left = d.openEnded ? 1 : Math.max(0, d.closesAt - now), total = d.openEnded ? 1 : d.closesAt - d.createdAt;
+  const stateText = { open: d.openEnded ? "Open until someone wins" : "Open · closes at " + hm(d.closesAt), reviewing: "Closed to entries · " + (d.type === "t" ? "photos" : "answers") + " awaiting review", won: "Won", closed: "Closed with no winner" }[d.status];
   const deliv = s => (s || "pending").startsWith("failed") ? "err" : "ok";
   let html = `<div class="dcard"><div class="dstrip"></div><div class="dbody">
     <div class="dtop"><b>${esc(NAMES[d.type])}</b><span>from ${esc(d.releasedBy)} · ${hm(d.createdAt)}</span></div>
     <p class="dq">${esc(d.prompt)}</p>
-    <div class="meta"><span class="tag p">Prize: ${esc(d.prize)}</span>${d.answer ? `<span class="tag">Answer: ${esc(d.answer)}</span>` : ""}${d.proof ? `<span class="tag">Proof: ${esc(d.proof)}</span>` : ""}</div>
+    <div class="meta"><span class="tag p">Prize: ${esc(d.prize)}</span>${d.answer ? `<span class="tag">Answer: ${esc(d.answer)}</span>` : ""}${d.proof ? `<span class="tag">Proof: ${esc(d.proof)}</span>` : ""}${d.verifierEmail ? `<span class="tag">Checker: ${esc(d.verifierEmail)}</span>` : ""}</div>
     <div class="meta"><span class="tag ${deliv(d.mailStatus)}">Email: ${esc(d.mailStatus || "pending")}</span><span class="tag ${deliv(d.teamsStatus)}">Teams: ${esc(d.teamsStatus || "pending")}</span></div>
-    ${open ? `<div class="bar"><i style="width:${(left / total * 100).toFixed(1)}%"></i></div>` : ""}
+    ${open && !d.openEnded ? `<div class="bar"><i style="width:${(left / total * 100).toFixed(1)}%"></i></div>` : ""}
     <div class="acts"><span class="hint" style="margin:0">${esc(stateText)}${d.winnerName ? ": <b>" + esc(d.winnerName) + "</b>" : ""} · ${list.length} response${list.length === 1 ? "" : "s"}</span>
     ${open && me.role === "exco" ? `<button class="btn ghost" id="closeNow">${d.type === "l" ? "Close and draw now" : "Close now"}</button>` : ""}</div>
     ${d.drawDetail ? `<p class="hint" style="margin:0">${esc(d.drawDetail)}</p>` : ""}
@@ -238,11 +254,12 @@ function renderLive(d, list) {
   const firstPending = list.find(r => r.review === "pending");
   html += `<ul class="feed">` + list.slice().reverse().map(r => {
     let label = "Entry claimed", cls = "";
-    if (d.type === "q") { label = r.correct ? "Correct" : "Wrong: “" + r.answer + "”"; cls = r.correct ? "ok" : "bad"; }
+    if (d.type === "q" && !d.reviewed) { label = r.correct ? "Correct" : "Wrong: “" + r.answer + "”"; cls = r.correct ? "ok" : "bad"; }
+    if (d.type === "q" && d.reviewed) { label = "“" + r.answer + "” · " + ({ pending: "to check", approved: "approved", rejected: "rejected" }[r.review] || ""); cls = { pending: "pend", approved: "ok", rejected: "bad" }[r.review] || ""; }
     if (d.type === "t") { label = { pending: "Photo awaiting review", approved: "Approved", rejected: "Rejected" + (r.reviewReason ? ": " + r.reviewReason : "") }[r.review] || "Photo"; cls = { pending: "pend", approved: "ok", rejected: "bad" }[r.review] || ""; }
     if (r.winner) cls += " win";
     const isNew = !seen.has(r.id); seen.add(r.id);
-    const canReview = d.type === "t" && firstPending && firstPending.id === r.id && d.status !== "won";
+    const canReview = d.reviewed && firstPending && firstPending.id === r.id && d.status !== "won";
     return `<li class="${cls}${isNew ? " new" : ""}"><span class="av">${esc(ini(r.name))}</span><span class="nm">${esc(r.name)}${r.winner ? "<small>Winner</small>" : ""}
       ${d.type === "t" && r.hasPhoto ? `<img class="thumb" data-rid="${r.id}" alt="Photo from ${esc(r.name)}">` : ""}
       ${canReview ? `<span class="rev"><button class="yes" data-ok="${r.id}">Approve</button><button class="no" data-no="${r.id}">Reject</button></span>` : ""}</span>
@@ -254,7 +271,7 @@ function renderLive(d, list) {
   $("liveBody").querySelectorAll("[data-ok],[data-no]").forEach(b => b.onclick = async () => {
     const ok = !!b.dataset.ok, rid = b.dataset.ok || b.dataset.no;
     let reason = "";
-    if (!ok) { reason = window.prompt ? (prompt("Reason for rejecting (optional)", "Shows a screen or document") || "") : ""; }
+    if (!ok) { reason = window.prompt ? (prompt("Reason for rejecting (optional)", d.type === "t" ? "Shows a screen or document" : "Not a valid answer") || "") : ""; }
     b.disabled = true;
     try { const r = await GA.api("/api/drops/" + d.id + "/review", { method: "POST", body: { responseId: +rid, decision: ok ? "approve" : "reject", reason } }); current = r.drop; renderLive(r.drop, r.responses); }
     catch (e) { alertBox(e.message); b.disabled = false; }
@@ -272,7 +289,7 @@ async function loadPhoto(img) {
 }
 
 function showWinner(d) {
-  const how = { q: "First correct answer", t: "First valid photo", l: "Lucky draw" }[d.type];
+  const how = { q: d.reviewed ? "First valid answer" : "First correct answer", t: "First valid photo", l: "Lucky draw" }[d.type];
   $("wCrown").innerHTML = GA.CROWN; $("wType").textContent = NAMES[d.type] + " winner";
   $("wName").textContent = d.winnerName; $("wSub").textContent = how + " · decided at " + stamp(d.decidedAt);
   $("wPrize").textContent = d.prize; $("winner").classList.add("show"); GA.confetti();
