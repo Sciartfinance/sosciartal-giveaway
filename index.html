@@ -62,7 +62,8 @@
 <div class="blk"><span class="lbl">2. Write the challenge <span>anything you like</span></span>
 <div data-f="q"><input class="field" id="qText" aria-label="Your question" maxlength="300" placeholder="Type your question" autocomplete="off"><p class="tip">Correct answer <b style="color:#fff;font-weight:600">(optional)</b>. Fill it in and answers are marked automatically. Leave it blank if you don’t know it, and you’ll check answers in the order they arrive.</p><input class="field" id="qAns" aria-label="Correct answer (optional)" maxlength="120" placeholder="Optional, e.g. Where are you going?" autocomplete="off"></div>
 <div data-f="t" hidden><input class="field" id="tText" aria-label="Your task" maxlength="300" placeholder="e.g. Snap the most unusual item on your desk" autocomplete="off"><p class="tip">What counts as valid proof</p><input class="field" id="tProof" aria-label="What counts as proof" maxlength="200" value="A clear photo. No screens or documents." autocomplete="off"><p class="tip">Keep it safe: no running, no screens or documents, no customers.</p></div>
-<div data-f="l" hidden><input class="field" id="lText" aria-label="Message to staff" maxlength="300" value="Feeling lucky? Claim your entry." autocomplete="off"></div></div>
+<div data-f="l" hidden><input class="field" id="lText" aria-label="Message to staff" maxlength="300" value="Feeling lucky? Claim your entry." autocomplete="off">
+<p class="tip">Draw from the first <input class="field" id="lTop" type="number" min="1" max="500" value="5" aria-label="How many claims go into the draw" style="display:inline-block;width:84px;min-height:38px;padding:6px 10px;margin:0 4px"> to claim. The draw runs as soon as they’re in. Leave it blank to draw from everyone who claims.</p></div></div>
 <div class="blk" id="verBlk"><label class="lbl" for="ver">Who checks the responses? <span>optional</span></label>
 <input class="field" id="ver" type="email" maxlength="120" placeholder="Their Sciart email address" autocomplete="off">
 <p class="tip">They get an email with a link to a checking page, where they approve the first valid response. They can’t take part in this drop. Leave it blank to check responses yourself in this console.</p></div>
@@ -199,7 +200,7 @@ $("go").onclick = async () => {
   const body = { type, prize: $("prize").value.trim(), minutes: +$("mins").value };
   if (type === "q") { if (need("qText")) return status("Write the question.", true); body.prompt = $("qText").value; body.answer = $("qAns").value; }
   if (type === "t") { if (need("tText")) return status("Write the task.", true); body.prompt = $("tText").value; body.proof = $("tProof").value; }
-  if (type === "l") { if (need("lText")) return status("Write a short message for staff.", true); body.prompt = $("lText").value; }
+  if (type === "l") { if (need("lText")) return status("Write a short message for staff.", true); body.prompt = $("lText").value; if ($("lTop").value.trim()) body.top = +$("lTop").value; }
   if (need("prize")) return status("Type the prize.", true);
   if (!$("verBlk").hidden && $("ver").value.trim()) body.verifier = $("ver").value.trim();
   busy = true; $("go").disabled = true;
@@ -244,7 +245,7 @@ function renderLive(d, list, meta) {
   let html = `<div class="dcard"><div class="dstrip"></div><div class="dbody">
     <div class="dtop"><b>${esc(NAMES[d.type])}</b><span>from ${esc(d.releasedBy)} · ${hm(d.createdAt)}</span></div>
     <p class="dq">${esc(d.prompt)}</p>
-    <div class="meta"><span class="tag p">Prize: ${esc(d.prize)}</span>${d.answer ? `<span class="tag">Answer: ${esc(d.answer)}</span>` : ""}${d.proof ? `<span class="tag">Proof: ${esc(d.proof)}</span>` : ""}${d.verifierEmail ? `<span class="tag">Checker: ${esc(d.verifierEmail)}</span>` : ""}</div>
+    <div class="meta"><span class="tag p">Prize: ${esc(d.prize)}</span>${d.answer ? `<span class="tag">Answer: ${esc(d.answer)}</span>` : ""}${d.proof ? `<span class="tag">Proof: ${esc(d.proof)}</span>` : ""}${d.verifierEmail ? `<span class="tag">Checker: ${esc(d.verifierEmail)}</span>` : ""}${d.drawTop ? `<span class="tag">Draw: first ${d.drawTop} to claim</span>` : ""}</div>
     <div class="meta"><span class="tag ${deliv(d.mailStatus)}">Email: ${esc(d.mailStatus || "pending")}</span><span class="tag ${deliv(d.teamsStatus)}">Teams: ${esc(d.teamsStatus || "pending")}</span></div>
     ${open && !d.openEnded ? `<div class="bar"><i style="width:${(left / total * 100).toFixed(1)}%"></i></div>` : ""}
     <div class="acts"><span class="hint" style="margin:0">${esc(stateText)}${d.winnerName ? ": <b>" + esc(d.winnerName) + "</b>" : ""} · ${list.length} response${list.length === 1 ? "" : "s"}</span>

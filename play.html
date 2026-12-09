@@ -169,14 +169,14 @@ function startRing(d) {
 }
 
 function openCard(d) {
-  if (!set("open-" + d.id, "", false)) { const c = $("cnt"); if (c) c.textContent = d.responses + " colleague" + (d.responses === 1 ? " has" : "s have") + " responded so far"; return; }
+  if (!set("open-" + d.id, "", false)) { const c = $("cnt"); if (c) c.textContent = cntText(d); return; }
   $("card").classList.add("dropin");
   let ans = "";
   if (d.type === "q") ans = `<input class="field" id="aIn" maxlength="200" placeholder="Type your answer" autocomplete="off" aria-label="Your answer"><button class="btn big" id="send">Submit answer</button>`;
   if (d.type === "t") ans = `<label class="upl" id="upl"><span>Tap to take or choose a photo<br><span class="small">${esc(d.proof || "No screens or documents")}</span></span><input type="file" accept="image/*" id="file" aria-label="Choose a photo"></label><button class="btn big" id="send" disabled>Submit photo</button>`;
-  if (d.type === "l") ans = `<button class="btn big claim" id="send">Claim my entry</button>`;
+  if (d.type === "l") ans = `<p class="small" style="margin:0">${d.drawTop ? "Only the first <b>" + d.drawTop + "</b> to claim go into the draw. Be quick!" : "Everyone who claims goes into the draw."}</p><button class="btn big claim" id="send">Claim my entry</button>`;
   $("card").innerHTML = head(d) + `<div class="cbody"><p class="cfrom">From ${esc(d.releasedBy)} · ${d.openEnded ? "open until someone wins" : "closes at " + hm(d.closesAt)}</p><p class="cq">${esc(d.prompt)}</p>
-    <span class="cpz">Up for grabs: <b>${esc(d.prize)}</b></span>${ans}<p class="small" id="cnt">${d.responses} colleague${d.responses === 1 ? " has" : "s have"} responded so far</p></div>`;
+    <span class="cpz">Up for grabs: <b>${esc(d.prize)}</b></span>${ans}<p class="small" id="cnt">${cntText(d)}</p></div>`;
   startRing(d);
   if (d.type === "q") { $("aIn").focus(); $("aIn").addEventListener("keydown", e => { if (e.key === "Enter") send(d); }); }
   if (d.type === "t") $("file").addEventListener("change", async e => {
@@ -208,11 +208,15 @@ function shrink(file) {
   });
 }
 
+function cntText(d) {
+  if (d.type === "l" && d.drawTop) return Math.min(d.responses, d.drawTop) + " of " + d.drawTop + " places taken";
+  return d.responses + " colleague" + (d.responses === 1 ? " has" : "s have") + " responded so far";
+}
 function submitted(d, mine) {
   set("sent-" + d.id, `<div class="cbody center res" style="padding:34px 22px">
     <svg class="tick" viewBox="0 0 96 96"><circle cx="48" cy="48" r="46"/><path d="M30 49l12 12 24-26"/></svg>
     <p class="small">Received at</p><p class="stamp">${stamp(mine.receivedAt)}</p>
-    <p class="small">You were number ${mine.position} to respond.</p>
+    <p class="small">You were number ${mine.position} to respond.${d.type === "l" ? " You’re in the draw!" : ""}</p>
     <p class="small" style="margin-top:12px">Results as soon as the drop is decided</p><div class="dots"><span></span><span></span><span></span></div></div>`);
 }
 
